@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monthly Review</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#08272B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Review">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#08272B; --track:#2B5255; --bar:#4FA89C; --muted:#93B6B1;
+    --orange:#F07A21; --ink:#F5F1EA;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    overscroll-behavior:none}
+  body{overflow:hidden}
+  #stage{position:fixed;inset:0;overflow:hidden}
+  #track{display:flex;height:100%;width:100%;will-change:transform;transition:transform .34s cubic-bezier(.22,.61,.36,1)}
+  .slide{flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .sheet{min-height:100%;width:100%;max-width:1040px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top,0px) + 26px) clamp(18px,5.5vw,44px) calc(env(safe-area-inset-bottom,0px) + 74px);
+    display:flex;flex-direction:column;gap:clamp(10px,2.4vh,20px)}
+  .kicker{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--orange);margin:0}
+  .kicker.muted{color:var(--muted)}
+  h1{font-size:clamp(28px,7.6vw,54px);line-height:1.06;letter-spacing:-.02em;font-weight:700;margin:0}
+  h2{font-size:clamp(24px,6.2vw,42px);line-height:1.1;letter-spacing:-.015em;font-weight:700;margin:0}
+  .orange{color:var(--orange)}
+  p{margin:0;font-size:clamp(14px,3.7vw,17px);line-height:1.45}
+  .muted{color:var(--muted)}
+  .lead{font-size:clamp(15px,4vw,19px);line-height:1.4}
+  .big{font-size:clamp(64px,19vw,140px);line-height:.9;font-weight:700;color:var(--orange);letter-spacing:-.03em}
+  .mid{font-size:clamp(44px,13vw,84px);line-height:.95;font-weight:700;color:var(--orange);letter-spacing:-.02em}
+  .num{font-size:clamp(22px,6vw,32px);font-weight:700;letter-spacing:-.01em}
+  .lbl{font-size:clamp(11px,2.9vw,12px);color:var(--muted);line-height:1.35}
+  .foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--track);
+    font-size:clamp(9px,2.4vw,10px);color:var(--muted);line-height:1.4}
+  .rule{height:1px;background:var(--track);border:0;margin:0}
+  /* stat grid */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,4vw,28px) clamp(12px,4vw,28px)}
+  .stat .n{font-size:clamp(26px,7.4vw,34px);font-weight:700;letter-spacing:-.02em}
+  .stat .t{font-size:clamp(11px,2.9vw,12px);color:var(--muted);margin-top:2px}
+  /* horizontal bars */
+  .bars{display:flex;flex-direction:column;gap:clamp(12px,3vw,18px)}
+  .bar .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .bar .name{font-size:clamp(12px,3.2vw,14px)}
+  .bar .val{font-size:clamp(12px,3.2vw,14px);font-weight:700}
+  .bar .sub{font-size:clamp(10px,2.7vw,11px);color:var(--muted);margin-top:3px}
+  .track{position:relative;height:12px;background:var(--track);border-radius:2px;overflow:visible}
+  .track > i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:2px;display:block}
+  .track > i.o{background:var(--orange)}
+  .mark{position:relative;height:0}
+  .mark::after{content:"";position:absolute;left:80%;top:-4px;width:1px;height:20px;background:var(--ink);opacity:.85}
+  .marklab{font-size:clamp(9px,2.5vw,10.5px);color:var(--ink);text-align:right;margin-top:4px}
+  /* stacked segmented bars */
+  .seg{display:flex;height:clamp(34px,9vw,44px);border-radius:2px;overflow:hidden;font-size:clamp(11px,2.9vw,13px);font-weight:700;color:#08272B}
+  .seg span{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+  .seg .a{background:var(--bar)}
+  .seg .b{background:var(--orange)}
+  .segcap{font-size:clamp(11px,2.9vw,13px);font-weight:700;color:var(--muted);margin-bottom:6px}
+  /* waffle */
+  .waffle{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;max-width:270px}
+  .waffle i{display:block;padding-bottom:100%;background:var(--track);border-radius:1px}
+  .waffle i.on{background:var(--orange)}
+  /* timeline */
+  .tl{position:relative;margin-top:clamp(18px,5vw,26px)}
+  .tl .axis{position:relative;height:1px;background:var(--muted)}
+  .tl .axis b{position:absolute;top:-6px;width:1px;height:12px;background:var(--muted)}
+  .tl .dot{position:absolute;top:-8px;width:15px;height:15px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+  .tl .labs{position:relative;height:14px;margin-top:10px;font-size:clamp(9px,2.5vw,10.5px);color:var(--muted)}
+  .tl .labs b{position:absolute;transform:translateX(-50%);font-weight:400}
+  .tl .labs b:first-child{transform:none}
+  .tl .labs b:last-child{transform:translateX(-100%)}
+  .tl .callwrap{position:relative;height:18px;margin-top:8px}
+  .tl .call{position:absolute;left:88.5%;transform:translateX(-100%);font-size:clamp(10px,2.7vw,11.5px);font-weight:700;color:var(--ink);white-space:nowrap}
+  .statlines{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+  .statline{display:flex;align-items:baseline;gap:12px}
+  .statline .sn{font-size:clamp(15px,4.2vw,19px);font-weight:700;min-width:82px}
+  .bargroup{position:relative;padding-bottom:16px}
+  .tlblock{margin-top:clamp(16px,4.5vw,24px)}
+  .gmark{position:absolute;left:80%;top:0;bottom:10px;border-left:1px solid var(--ink);opacity:.75;pointer-events:none}
+  .gmark span{position:absolute;bottom:-14px;left:7px;font-size:clamp(9px,2.5vw,10.5px);color:var(--ink);white-space:nowrap}
+  /* decision cards */
+  .cards{display:flex;flex-direction:column;gap:clamp(12px,3vw,18px)}
+  .card{background:#0B3238;border-top:4px solid var(--orange);padding:clamp(14px,4vw,20px);display:flex;flex-direction:column;gap:8px}
+  .card .no{font-size:12px;font-weight:700;color:var(--orange);letter-spacing:.1em}
+  .card h3{font-size:clamp(17px,4.6vw,21px);line-height:1.2;font-weight:700;margin:0}
+  .card p{font-size:clamp(12.5px,3.4vw,14px);color:var(--muted);line-height:1.45}
+  /* table */
+  .rows{display:flex;flex-direction:column}
+  .row{padding:clamp(12px,3.4vw,16px) 0;border-bottom:1px solid var(--track);display:grid;gap:4px}
+  .row .d{font-size:clamp(13px,3.5vw,15px);font-weight:700}
+  .row .m{font-size:clamp(12px,3.2vw,13.5px);color:var(--muted)}
+  .row .meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}
+  .row .meta span{font-size:clamp(10.5px,2.8vw,12px);color:var(--muted)}
+  .row .meta span b{color:var(--ink);font-weight:700}
+  .thead{display:none}
+  /* hud */
+  #hud{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom,0px) + 52px);
+    display:flex;align-items:center;justify-content:space-between;pointer-events:none;
+    padding:0 clamp(18px,5.5vw,44px) env(safe-area-inset-bottom,0px)}
+  #count{font-size:11px;letter-spacing:.18em;color:var(--muted);font-variant-numeric:tabular-nums}
+  #bar{position:fixed;left:0;top:0;height:2px;background:var(--orange);width:0;transition:width .34s ease;z-index:5}
+  #hint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 60px);transform:translateX(-50%);
+    font-size:11px;color:var(--muted);letter-spacing:.06em;opacity:0;transition:opacity .6s ease;pointer-events:none}
+  #hint.on{opacity:.85}
+  @media (min-width:820px){
+    .sheet{justify-content:center;gap:22px;padding-top:56px}
+    .stats{grid-template-columns:repeat(4,1fr)}
+    .split{display:grid;grid-template-columns:1fr 1.05fr;gap:clamp(24px,4vw,56px);align-items:center}
+    .split.wide{grid-template-columns:1.15fr 1fr}
+    .cards{flex-direction:row}
+    .card{flex:1}
+    .row{grid-template-columns:1.1fr 1.6fr .9fr .8fr .6fr;align-items:baseline;gap:16px}
+    .row .meta{display:contents}
+    .thead{display:grid;grid-template-columns:1.1fr 1.6fr .9fr .8fr .6fr;gap:16px;
+      font-size:10px;font-weight:700;letter-spacing:.14em;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--track)}
+    .waffle{max-width:340px}
+    .tlblock{margin-top:0}
+  }
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage"><div id="track">
+
+<!-- 1 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker muted">Avento&nbsp; / &nbsp;Field performance&nbsp; / &nbsp;December 2026</p>
+    <h1>We are not visiting too little.<br><span class="orange">We are visiting something other than what we planned.</span></h1>
+    <hr class="rule">
+    <div class="stats">
+      <div class="stat"><div class="n">1,945</div><div class="t">visits made</div></div>
+      <div class="stat"><div class="n">2,806</div><div class="t">planned calls</div></div>
+      <div class="stat"><div class="n">69%</div><div class="t">of the plan</div></div>
+      <div class="stat"><div class="n">22</div><div class="t">people in scope</div></div>
+    </div>
+    <p class="lbl">1-26 December 2026 &nbsp;·&nbsp; every rep and manager in the Avento tree</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">01&nbsp; / &nbsp;Plan adherence</p>
+    <h2>69% of the plan was delivered</h2>
+    <div class="split">
+      <div>
+        <div class="big">69%</div>
+        <p class="lead" style="margin-top:10px">1,945 visits against 2,806 planned calls</p>
+        <p class="muted" style="margin-top:10px;font-size:clamp(12.5px,3.3vw,14px)">The plan is the only fixed reference we have for what a good month looks like.</p>
+      </div>
+      <div>
+        <div class="bars">
+          <div class="bar">
+            <div class="top"><span class="name">Planned calls made</span><span class="val">1,526</span></div>
+            <div class="track"><i style="width:54.4%"></i></div>
+          </div>
+          <div class="bar">
+            <div class="top"><span class="name">Planned calls missed</span><span class="val">1,280</span></div>
+            <div class="track"><i class="o" style="width:45.6%"></i></div>
+          </div>
+          <div class="bar">
+            <div class="top"><span class="name">Visits outside the plan</span><span class="val">419</span></div>
+            <div class="track"><i style="width:14.9%"></i></div>
+          </div>
+        </div>
+        <p class="lbl" style="margin-top:12px">Bars are drawn to the 2,806-call plan.</p>
+      </div>
+    </div>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">02&nbsp; / &nbsp;The real problem</p>
+    <h2>Reps are building their own route in the field</h2>
+    <div>
+      <p class="segcap">The 2,806 planned calls</p>
+      <div class="seg">
+        <span class="a" style="width:54%">1,526 made · 54%</span>
+        <span class="b" style="width:46%">1,280 never happened · 46%</span>
+      </div>
+    </div>
+    <div>
+      <p class="segcap">The 1,945 visits made</p>
+      <div class="seg">
+        <span class="a" style="width:78%">1,526 on plan · 78%</span>
+        <span class="b" style="width:22%">419 outside · 22%</span>
+      </div>
+    </div>
+    <hr class="rule">
+    <p class="lead">Nearly half the plan did not happen, and a fifth of what did happen was not in the plan. Both at once means the route is being decided on the day.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">03&nbsp; / &nbsp;Visit quality</p>
+    <h2>661 visits, 34%, lasted two minutes or less</h2>
+    <div class="split">
+      <div>
+        <div class="waffle" id="waffle"></div>
+        <p class="lbl" style="margin-top:10px">Each square is 1% of the 1,945 visits.</p>
+      </div>
+      <div>
+        <div class="mid">34%</div>
+        <p class="lead" style="margin-top:6px">of all visits lasted two minutes or less</p>
+        <hr class="rule" style="margin:14px 0">
+        <div class="statlines">
+          <div class="statline"><span class="sn">661</span><span class="lbl">visits of two minutes or less</span></div>
+          <div class="statline"><span class="sn">14.3 min</span><span class="lbl">average visit across the month</span></div>
+          <div class="statline"><span class="sn">1,284</span><span class="lbl">visits longer than two minutes</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">04&nbsp; / &nbsp;Coverage</p>
+    <h2>Hospitals are 13% of visits.<br><span class="orange">The day starts at 16:51</span></h2>
+    <div class="split">
+      <div>
+        <div class="mid">13%</div>
+        <p class="lead" style="margin-top:6px">262 of the 1,945 visits were hospitals (AM)</p>
+        <p class="muted" style="margin-top:10px;font-size:clamp(12.5px,3.3vw,14px)">Hospital visits are the AM calls: the part of the plan that needs the doctor in the building.</p>
+      </div>
+      <div class="tlblock">
+        <p class="lbl" style="font-weight:700">Average first visit of the day</p>
+        <div style="font-size:clamp(34px,9.5vw,44px);font-weight:700;letter-spacing:-.01em;margin-top:2px">16:51</div>
+        <div class="tl">
+          <div class="axis">
+            <b style="left:0"></b><b style="left:20%"></b><b style="left:40%"></b><b style="left:60%"></b><b style="left:80%"></b><b style="left:100%"></b>
+            <span class="dot" style="left:88.5%"></span>
+          </div>
+          <div class="labs">
+            <b style="left:0">08:00</b><b style="left:20%">10:00</b><b style="left:40%">12:00</b><b style="left:60%">14:00</b><b style="left:80%">16:00</b><b style="left:100%">18:00</b>
+          </div>
+          <div class="callwrap"><span class="call">16:51 actual</span></div>
+        </div>
+      </div>
+    </div>
+    <hr class="rule">
+    <p class="lead">A day that starts at 16:51 cannot reach a hospital round. The team is working the day after the one the plan describes.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">05&nbsp; / &nbsp;The line gap</p>
+    <h2>A 20-point gap between lines</h2>
+    <p class="muted">One month, one product line, three managers. The spread follows how each line is run.</p>
+    <div class="bargroup">
+    <div class="bars">
+      <div class="bar">
+        <div class="top"><span class="name"><b>Mohamed Khafaga</b><br><span class="lbl">858 visits</span></span><span class="val">79%</span></div>
+        <div class="track"><i style="width:79%"></i></div>
+      </div>
+      <div class="bar">
+        <div class="top"><span class="name"><b>Mohamed Mokhtar</b><br><span class="lbl">1,057 visits</span></span><span class="val">63%</span></div>
+        <div class="track"><i style="width:63%"></i></div>
+      </div>
+      <div class="bar">
+        <div class="top"><span class="name"><b>Alaa Amen</b><br><span class="lbl">30 visits</span></span><span class="val">59%</span></div>
+        <div class="track"><i style="width:59%"></i></div>
+      </div>
+    </div>
+    <div class="gmark"><span>80% minimum</span></div>
+    </div>
+    <p class="lead">79% against 63% in the same month is not a rep capability gap. It is a difference in what each line is held to, and how often.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis. Alaa Amen's line has 30 visits, so its 59% rests on a small base.</div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">06&nbsp; / &nbsp;The standard is reachable</p>
+    <h2>Amira Diaa made 303 of 364 planned calls, 83%</h2>
+    <div class="bargroup">
+    <div class="bars">
+      <div class="bar">
+        <div class="top"><span class="name"><b>Amira Diaa</b><br><span class="lbl">303 of 364 planned</span></span><span class="val">83%</span></div>
+        <div class="track"><i class="o" style="width:83%"></i></div>
+      </div>
+      <div class="bar">
+        <div class="top"><span class="name"><b>Mohamed Khafaga's line</b><br><span class="lbl">858 visits</span></span><span class="val">79%</span></div>
+        <div class="track"><i style="width:79%"></i></div>
+      </div>
+      <div class="bar">
+        <div class="top"><span class="name"><b>Mohamed Mokhtar's line</b><br><span class="lbl">1,057 visits</span></span><span class="val">63%</span></div>
+        <div class="track"><i style="width:63%"></i></div>
+      </div>
+      <div class="bar">
+        <div class="top"><span class="name"><b>Alaa Amen's line</b><br><span class="lbl">30 visits</span></span><span class="val">59%</span></div>
+        <div class="track"><i style="width:59%"></i></div>
+      </div>
+    </div>
+    <div class="gmark"><span>80% minimum</span></div>
+    </div>
+    <hr class="rule">
+    <p class="lead">One rep clears 80% and the best line does not. The standard is not theoretical, and it is not out of reach for a rep carrying a full account list.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">07&nbsp; / &nbsp;The decisions</p>
+    <h2>Two decisions for next month</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="no">01</div>
+        <h3>Minimum 80% plan adherence</h3>
+        <p>Every line reports its own adherence, and each line manager owns that number in this room.</p>
+      </div>
+      <div class="card">
+        <div class="no">02</div>
+        <h3>Review the exceptions, not the totals</h3>
+        <p>Weekly list: missed planned calls, visits outside the plan, visits under two minutes. By name.</p>
+      </div>
+    </div>
+    <p class="lead">Agree the two here. The dashboard measures both from the first working day of January.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="sheet">
+    <p class="kicker">08&nbsp; / &nbsp;What changes next month</p>
+    <h2>How it will be measured</h2>
+    <div class="rows">
+      <div class="thead"><span>Decision</span><span>Measure</span><span>Target</span><span>Owner</span><span>Cadence</span></div>
+      <div class="row">
+        <div class="d">80% plan adherence</div>
+        <div class="m">Planned calls made against planned calls, per line</div>
+        <div class="meta"><span><b>80% or more every month</b></span><span>Line manager</span><span>Monthly</span></div>
+      </div>
+      <div class="row">
+        <div class="d">Weekly exceptions review</div>
+        <div class="m">Missed planned calls, outside-plan visits, visits under two minutes</div>
+        <div class="meta"><span><b>Every exception has an owner and a note</b></span><span>Manager and supervisor</span><span>Weekly</span></div>
+      </div>
+    </div>
+    <p class="kicker" style="margin-top:6px">Read with care</p>
+    <p class="muted" style="font-size:clamp(12px,3.2vw,13.5px)">Zero-visit days (3, 10 and 17 December) are not read as performance: they may be holidays or a records gap. Absence figures come from no visit and no activity, entered by no one, so they are not an accusation against anyone.</p>
+    <div class="foot">Source: Live Rep CRM, 1-26 December 2026, 22 people, 5 excluded from the analysis.</div>
+  </div>
+</section>
+
+</div></div>
+
+<div id="hud"><span id="count">01 / 09</span></div>
+<div id="hint">Swipe or tap to move</div>
+
+<script>
+(function(){
+  var track=document.getElementById('track');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var count=document.getElementById('count');
+  var bar=document.getElementById('bar');
+  var hint=document.getElementById('hint');
+  var i=0,n=slides.length;
+
+  // waffle: 34 of 100 squares
+  var w=document.getElementById('waffle');
+  if(w){for(var k=0;k<100;k++){var e=document.createElement('i');if(k<34)e.className='on';w.appendChild(e);}}
+
+  function pad(x){return (x<10?'0':'')+x;}
+  function go(to){
+    i=Math.max(0,Math.min(n-1,to));
+    track.style.transform='translate3d('+(-i*100)+'%,0,0)';
+    count.textContent=pad(i+1)+' / '+pad(n);
+    bar.style.width=((i+1)/n*100)+'%';
+    if(history.replaceState)history.replaceState(null,'','#'+(i+1));
+    if(i>0)hint.classList.remove('on');
+  }
+  function next(){go(i+1);}
+  function prev(){go(i-1);}
+
+  // tap
+  var sx=0,sy=0,st=0,moved=false;
+  document.getElementById('stage').addEventListener('click',function(ev){
+    if(moved){moved=false;return;}
+    var w=window.innerWidth;
+    if(ev.clientX < w*0.24) prev(); else next();
+  });
+  // swipe
+  var el=document.getElementById('stage');
+  el.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1)return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();moved=false;
+  },{passive:true});
+  el.addEventListener('touchmove',function(e){
+    if(e.touches.length!==1)return;
+    var dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
+    if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>12){e.preventDefault();moved=true;}
+  },{passive:false});
+  el.addEventListener('touchend',function(e){
+    var t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){ dx<0?next():prev(); setTimeout(function(){moved=false;},60); }
+  },{passive:true});
+  // keyboard
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ')  {e.preventDefault();next();}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev();}
+    if(e.key==='Home')go(0);
+    if(e.key==='End')go(n-1);
+  });
+  window.addEventListener('resize',function(){track.style.transition='none';go(i);setTimeout(function(){track.style.transition='';},60);});
+  var m=/#(\d+)/.exec(location.hash||'');
+  go(m?parseInt(m[1],10)-1:0);
+  setTimeout(function(){hint.classList.add('on');},700);
+  setTimeout(function(){hint.classList.remove('on');},4200);
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+  }
+})();
+</script>
+</body>
+</html>
